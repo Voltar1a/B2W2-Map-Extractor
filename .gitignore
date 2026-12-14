@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+output_map/
+output_*/
+*.nds
+*.png
+.DS_Store
+Thumbs.db
