@@ -209,6 +209,22 @@ def render_scene(cfg: dict):
         if any(k in obj_name_lower for k in ("sky", "cloud", "dummy", "icosphere")):
             obj.hide_render = True
 
+    img_semi_alpha_cache: dict[str, bool] = {}
+
+    def _mat_has_semi_alpha(mat: bpy.types.Material) -> bool:
+        imgs = [n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+        if not imgs:
+            return True
+        for img in imgs:
+            cached = img_semi_alpha_cache.get(img.name)
+            if cached is None:
+                px = img.pixels
+                cached = any(0.02 < a < 0.98 for a in px[3::4]) if len(px) >= 4 else False
+                img_semi_alpha_cache[img.name] = cached
+            if cached:
+                return True
+        return False
+
     for mat in bpy.data.materials:
         if not mat.use_nodes or not mat.node_tree:
             continue
@@ -260,7 +276,7 @@ def render_scene(cfg: dict):
         is_seasonal_snow = has_seasonal_area and ("yuki" in mat_name_lower and season_name != "winter")
         is_seasonal_leaves = has_seasonal_area and (any(k in mat_name_lower for k in ("ochiba", "_ha01")) and season_name != "autumn")
         is_seasonal_flower = has_seasonal_area and ("hana" in mat_name_lower and season_name == "winter")
-        is_invisible_vol = any(k in mat_name_lower for k in ("air", "dummy", "sky", "cloud"))
+        is_invisible_vol = any(k in mat_name_lower for k in ("dummy", "sky", "cloud")) or mat_name_lower == "air" or mat_name_lower.startswith("air_") or "_air" in mat_name_lower
 
         if is_night_light or is_seasonal_snow or is_seasonal_leaves or is_seasonal_flower or is_invisible_vol:
             mat.node_tree.nodes.clear()
@@ -277,6 +293,11 @@ def render_scene(cfg: dict):
             mat.alpha_threshold = 0.5
         elif "kage" in mat_name_lower or "ki02c" in mat_name_lower:
             mat.blend_method = "BLEND"
+        elif mat.blend_method == "BLEND" and not _mat_has_semi_alpha(mat):
+            mat.blend_method = "CLIP"
+            mat.alpha_threshold = 0.5
+            if hasattr(mat, "surface_render_method"):
+                mat.surface_render_method = "DITHERED"
 
     # Apply DS per-material FieldLight + MAT0 lighting (sRGB -> linear via gamma 2.2)
     field_light = cfg.get("field_light")
@@ -439,7 +460,7 @@ def render_scene(cfg: dict):
     if cfg.get("auto_fit_bounds"):
         bpy.context.view_layer.update()
         # Exclude outer ocean planes and hidden fog/beam curtains so Castelia hub frames tightly around the piers
-        skip_fit_kw = ("umi", "sea", "water", "mizu", "ocean", "w_gra", "gra_w", "c3_line", "sky", "cloud", "air", "dummy")
+        skip_fit_kw = ("umi", "sea", "water", "mizu", "ocean", "w_gra", "gra_w", "c3_line", "sky", "cloud", "dummy")
         min_x = min_y = float("inf")
         max_x = max_y = float("-inf")
         for obj in scene.collection.objects:
