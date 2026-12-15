@@ -20,7 +20,7 @@ import ndspy.rom
 import ndspy.narc
 from PIL import Image
 
-from extract_actors import parse_zone_events, extract_standing_sprite, SEASON_FLAGS, ZONE_RAIL_FILE
+from extract_actors import parse_zone_events, extract_standing_sprite, SEASON_FLAGS, ZONE_RAIL_FILE, nudge_blocked_ground_npcs
 from extract_map_data import (
     extract_bmd0_from_chunk,
     parse_chunk_props,
@@ -829,6 +829,7 @@ def render_zone(
         in_bounds_entities = []
         actor_bmd_res_ids: set[int] = set()
         is_rail_zone = zone_id in ZONE_RAIL_FILE
+        nudge_blocked_ground_npcs(entities, walkable_rel_tiles, water_rel_tiles, origin_tx=origin_tx, origin_tz=origin_tz)
         for ent in entities:
             rel_tx = ent["tx"] - origin_tx
             rel_tz = ent["tz"] - origin_tz

@@ -80,7 +80,7 @@ def render_scene(cfg: dict):
     def sample_terrain_z(xw: float, yw: float, fallback_z: float, lift_within: float = 0.0, include_grass: bool = False, grass_only_kw: tuple[str, ...] | None = None) -> float:
         cur_z = 2000.0
         hits: list[float] = []
-        skip_kw = ("sky", "cloud", "dummy", "icosphere", "air", "kumo", "sora") if include_grass else ("sky", "cloud", "dummy", "icosphere", "air", "kumo", "sora", "ue_grass", "kusa")
+        skip_kw = ("sky", "cloud", "dummy", "icosphere", "air", "kumo", "sora", "fence", "saku") if include_grass else ("sky", "cloud", "dummy", "icosphere", "air", "kumo", "sora", "fence", "saku", "ue_grass", "kusa")
         for _ in range(16):
             hit, loc, norm, poly_idx, hit_obj, _mat = scene.ray_cast(
                 depsgraph, Vector((xw, yw, cur_z)), Vector((0.0, 0.0, -1.0)), distance=cur_z + 2000.0

@@ -1213,3 +1213,33 @@ def extract_cutscene_actors(
     if primary["direction"] == 0:
         primary["direction"] = 1
     return [primary]
+
+
+def nudge_blocked_ground_npcs(
+    entities: list[dict],
+    walkable_rel_tiles: set[tuple[int, int]],
+    water_rel_tiles: set[tuple[int, int]],
+    origin_tx: int = 0,
+    origin_tz: int = 0,
+) -> None:
+    # Nudge ground-level wandering NPCs spawned on unwalkable non-water tiles onto the nearest walkable neighbour
+    if not walkable_rel_tiles:
+        return
+    # Prefer orthogonal neighbours before diagonals
+    offsets = ((-1, 0), (1, 0), (0, 1), (0, -1), (-1, 1), (1, 1), (-1, -1), (1, -1))
+    for ent in entities:
+        if ent.get("is_item") or ent.get("is_3d_bmd") or ent.get("is_rail"):
+            continue
+        if abs(ent.get("elevation", 0.0)) >= 1e-3 or ent.get("has_explicit_y", False):
+            continue
+        if ent.get("move", 0) == 0:
+            continue
+        rtx = int(round(ent["tx"])) - origin_tx
+        rtz = int(round(ent["tz"])) - origin_tz
+        if (rtx, rtz) in walkable_rel_tiles or (rtx, rtz) in water_rel_tiles:
+            continue
+        for dx, dz in offsets:
+            if (rtx + dx, rtz + dz) in walkable_rel_tiles:
+                ent["tx"] = origin_tx + rtx + dx
+                ent["tz"] = origin_tz + rtz + dz
+                break
